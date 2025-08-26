@@ -1,0 +1,57 @@
+services:
+  nginx:
+    extends:
+      file: base.yml
+      service: nginx
+    links:
+      - app
+    ports:
+      - "8000:80"
+
+  postgres:
+    extends:
+      file: base.yml
+      service: postgres
+    volumes:
+      - ./db-data:/var/lib/postgresql/data/
+    ports:
+      - "5432:5432"
+    env_file: .env
+
+  redis:
+    extends:
+      file: base.yml
+      service: redis
+    ports:
+      - "6379:6379"
+
+  app:
+    extends:
+      file: base.yml
+      service: app
+    links:
+      - redis
+      - postgres
+    env_file: .env
+
+  worker:
+    extends:
+      file: base.yml
+      service: worker
+    links:
+      - redis
+      - postgres
+    env_file: .env
+
+  beat:
+    extends:
+      file: base.yml
+      service: beat
+    links:
+      - redis
+      - postgres
+    env_file: .env
+
+networks:
+  shadai-network:
+    driver: bridge

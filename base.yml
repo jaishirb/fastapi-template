@@ -1,0 +1,53 @@
+services:
+  nginx:
+    image: nginx:alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    networks:
+      - shadai-network
+
+  postgres:
+    image: postgres:16-alpine
+    networks:
+      - shadai-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    networks:
+      - shadai-network
+    restart: unless-stopped
+
+  app:
+    build: .
+    networks:
+      - shadai-network
+    volumes:
+      - ./app:/app/app
+      - ./alembic:/app/alembic
+      - ./alembic.ini:/app/alembic.ini
+    restart: always
+
+  worker:
+    build: .
+    command: celery -A app.celery.app worker --loglevel=info
+    networks:
+      - shadai-network
+    restart: always
+    depends_on:
+      - redis
+      - postgres
+
+  beat:
+    build: .
+    command: celery -A app.celery.app beat --loglevel=info
+    networks:
+      - shadai-network
+    restart: always
+    depends_on:
+      - redis
+      - postgres
+
+networks:
+  shadai-network:
+    driver: bridge
